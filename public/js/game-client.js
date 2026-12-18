@@ -155,7 +155,9 @@ class ClientEngine {
         if (res.ok) {
           const msg = await res.json();
           if (msg && msg.type === 'state_update') {
-            const hash = JSON.stringify({ r: msg.currentRound, t: msg.turnIndex, s: msg.state, p: msg.players.map(x=>x.position) });
+            // Coins, stars and the newest log entry count too, or rewards and chat would never show
+            const lastLog = msg.log && msg.log.length ? msg.log[msg.log.length - 1].id : '';
+            const hash = JSON.stringify({ r: msg.currentRound, t: msg.turnIndex, s: msg.state, p: msg.players.map(x => [x.position, x.coins, x.stars]), l: lastLog });
             if (hash !== this.lastStateHash) {
               this.lastStateHash = hash;
               this.handleServerMessage(msg);
@@ -430,6 +432,8 @@ class ClientEngine {
   async sendMiniGameScore(score) {
     if (this.backendType === 'php') {
       await this.apiPost('minigame_score', { score });
+      // PHP sends no "minigame_end"; the reward shows up in the event ticker
+      setTimeout(() => MiniGames.close(), 1500);
       return;
     }
 
@@ -473,6 +477,16 @@ class ClientEngine {
         this.state = msg;
         window.CURRENT_ROOM_STATE = msg;
         UI.updateGameState(msg);
+        // PHP rooms announce the end-of-round mini-game inside the state: play each one once
+        if (this.backendType === 'php' && msg.minigame && msg.minigame.round && msg.state === 'playing') {
+          const key = `${msg.roomId}:${msg.minigame.round}`;
+          // shortcut: compares server and client clocks; a few seconds of drift only shortens the window
+          const fresh = !msg.minigame.startedAt || (Date.now() / 1000 - msg.minigame.startedAt) < msg.minigame.duration;
+          if (key !== this.lastMinigameKey && fresh) {
+            this.lastMinigameKey = key;
+            MiniGames.start(msg.minigame);
+          }
+        }
         break;
 
       case 'dice_rolled':
