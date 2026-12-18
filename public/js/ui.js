@@ -1979,12 +1979,13 @@ class UIEngine {
 
       const fillBar = document.getElementById('go-xp-bar-fill');
       const detail = document.getElementById('go-xp-detail');
+      const xpNeeded = PlayerProgression.getXpRequired(PlayerProgression.profile.level);
       if (fillBar) {
-        const pct = Math.min(100, Math.floor((PlayerProgression.profile.xp / PlayerProgression.profile.xpToNext) * 100));
+        const pct = Math.min(100, Math.floor((PlayerProgression.profile.xp / xpNeeded) * 100));
         setTimeout(() => { fillBar.style.width = `${pct}%`; }, 150);
       }
       if (detail) {
-        detail.innerText = `Lv. ${PlayerProgression.profile.level} • ${PlayerProgression.profile.xp} / ${PlayerProgression.profile.xpToNext} XP`;
+        detail.innerText = `Lv. ${PlayerProgression.profile.level} • ${PlayerProgression.profile.xp} / ${xpNeeded} XP`;
       }
 
       if (xpResult.leveledUp) {
