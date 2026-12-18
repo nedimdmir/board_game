@@ -1,6 +1,6 @@
 {
   "name": "parti-dunyasi",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Parti Dünyası (PartyCraft: Wonder Board) — a browser party board game set in İstanbul, Tokyo, Paris and New York",
   "main": "server.js",
   "scripts": {
